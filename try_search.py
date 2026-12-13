@@ -4,8 +4,11 @@ from search import search
 from evaluate import evaluate
 from tables import HAND_SET
 from search import SearchConfig
-MINIMAX = SearchConfig(alpha_beta=False)
 from search import order
+
+
+NO_CAPTURES = SearchConfig(quiescence=False)
+MINIMAX = SearchConfig(alpha_beta=False, quiescence=False)
 
 for depth in (1, 2, 3):
     print(search(chess.Board(), depth, ZERO_WEIGHTS).nodes)
@@ -42,6 +45,16 @@ b = chess.Board("4k3/8/8/1p1q4/4P3/2N5/8/3QK3 w - - 0 1")
 print(*order(b, b.legal_moves)[:4])
 
 kiwi = chess.Board("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1")
-for config in (SearchConfig(alpha_beta=False, order_moves=False), SearchConfig(order_moves=False), SearchConfig()):
+for config in (SearchConfig(alpha_beta=False, order_moves=False, quiescence=False), SearchConfig(order_moves=False, quiescence=False), SearchConfig()):
     r = search(kiwi, 3, HAND_SET, config)
     print(r.move, round(r.score, 3), r.nodes)
+
+
+
+trade = chess.Board("4k3/8/4p3/3p4/8/8/8/3QK3 w - - 0 1")
+for config in (NO_CAPTURES, SearchConfig()):
+    r = search(trade, 1, ZERO_WEIGHTS, config)
+    print(r.move, r.score)
+for config in (NO_CAPTURES, SearchConfig()):
+    r = search(kiwi, 3, HAND_SET, config)
+    print(r.move, round(r.score, 3), *r.line)

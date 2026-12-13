@@ -38,7 +38,7 @@ def order(board, moves):
 def search(board, depth, weights, config=SearchConfig()):
     nodes = 0
     if depth < 1:
-        raise ValueError("depth must be bigger than 1")
+        raise ValueError("depth must be at least 1")
     
     def negamax(depth, ply, alpha, beta):
         nonlocal nodes
@@ -49,16 +49,26 @@ def search(board, depth, weights, config=SearchConfig()):
             else:
                 return 0, []
 
-        if depth == 0:
-            return evaluate(board, weights)[1], []  # score for the side to move
         best = -float("inf")
         best_line = []
-        moves = order(board, board.legal_moves) if config.order_moves else board.legal_moves
+        moves = board.legal_moves
+        
+        if depth == 0:
+            best = evaluate(board, weights)[1]
+            if not config.quiescence:
+                return best, []
+            alpha = max(alpha, best)
+            if config.alpha_beta and alpha >= beta:
+                return best, []
+            moves = board.generate_legal_captures()
 
+        if config.order_moves:
+            moves = order(board, moves)
+       
         for move in moves:
             board.push(move)
             nodes += 1
-            score, line = negamax(depth - 1, ply + 1, -beta, -alpha)
+            score, line = negamax(max(depth - 1, 0), ply + 1, -beta, -alpha)
             score = -score
             board.pop() 
 
