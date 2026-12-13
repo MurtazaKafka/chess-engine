@@ -27,7 +27,7 @@ def search(board, depth, weights):
     def negamax(depth, ply):
         nonlocal nodes
 
-        if len(board.legal_moves) == 0:
+        if not board.legal_moves:
             if board.is_check():
                 return -(MATE - ply)
             else:
