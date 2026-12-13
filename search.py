@@ -17,20 +17,22 @@ class SearchResult:
     line: list
     nodes: int
 
-def search(board, depth, config=SearchConfig()):
+def search(board, depth, weights, config=SearchConfig()):
+    nodes = 0
     if depth < 1:
         raise ValueError("depth must be bigger than 1")
     
-    pass
     def negamax(depth):
+        nonlocal nodes
         if depth == 0:
-            return evaluate(board)[1]  # score for the side to move
+            return evaluate(board, weights)[1]  # score for the side to move
         best = -float("inf")
 
         for move in board.legal_moves:
-            push move, nodes += 1
+            board.push(move)
+            nodes += 1
             score = -negamax(depth - 1)
-            pop 
+            board.pop() 
             best = max(best, score)
         return best
     
@@ -38,9 +40,10 @@ def search(board, depth, config=SearchConfig()):
     best_move = None
 
     for move in board.legal_moves:
-        push move, nodes += 1
+        board.push(move)
+        nodes += 1
         score = -negamax(depth - 1)
-        pop 
+        board.pop()
         if score > best_score:
             best_score = score
             best_move = move
