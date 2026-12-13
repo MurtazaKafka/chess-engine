@@ -5,7 +5,7 @@ PIECE_VALUES = {
     2: 3.2,  # bishop
     3 : 3.3, # knight
     4 : 5,   # rook
-    5 : 9,    # queen
+    5 : 9,   # queen
     6 : 0    # king
 }
 
