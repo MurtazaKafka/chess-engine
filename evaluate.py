@@ -1,4 +1,5 @@
 import chess
+from chess import WHITE
 
 PIECE_VALUES = {
     1 : 1,   # pawn
@@ -46,3 +47,11 @@ def evaluate(board, weights=ZERO_WEIGHTS):
     if not board.turn:
         mover_score = -1 * white_score
     return white_score, mover_score
+
+def features(board):
+    features = [0] * 192
+    for square, piece in board.piece_map().items():
+        index = get_index(piece, square)
+        features[index] = features[index] + 1 if piece.color == chess.WHITE else features[index] - 1
+
+    return features
