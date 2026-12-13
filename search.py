@@ -29,33 +29,41 @@ def search(board, depth, weights):
 
         if not board.legal_moves:
             if board.is_check():
-                return -(MATE - ply)
+                return -(MATE - ply), []
             else:
-                return 0
+                return 0, []
 
         if depth == 0:
-            return evaluate(board, weights)[1]  # score for the side to move
+            return evaluate(board, weights)[1], []  # score for the side to move
         best = -float("inf")
+        best_line = []
 
         for move in board.legal_moves:
             board.push(move)
             nodes += 1
-            score = -negamax(depth - 1, ply + 1)
+            score, line = negamax(depth - 1, ply + 1)
+            score = -score
             board.pop() 
-            best = max(best, score)
-        return best
+
+            if score > best:
+                best = score
+                best_line = [move] + line
+        return best, best_line
     
     best_score = -float("inf")
     best_move = None
+    best_line = []
 
     for move in board.legal_moves:
         board.push(move)
         nodes += 1
-        score = -negamax(depth - 1, 1)
+        score, line = negamax(depth - 1, 1)
+        score = -score
         board.pop()
         if score > best_score:
             best_score = score
             best_move = move
+            best_line = [move] + line
 
     if best_move is None:
         if board.is_check():
@@ -63,4 +71,4 @@ def search(board, depth, weights):
         else:
             best_score = 0
 
-    return SearchResult(best_move, best_score, [], nodes)
+    return SearchResult(best_move, best_score, best_line, nodes)
