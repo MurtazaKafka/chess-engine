@@ -10,7 +10,6 @@ class SearchConfig:
     alpha_beta: bool = True
     order_moves: bool = True
     quiescence: bool = True
-    exact_root: bool = False
 
 @dataclass
 class SearchResult:
@@ -51,24 +50,6 @@ def search(board, depth, weights):
         return best, best_line
     
     best_score = -float("inf")
-    best_move = None
-    best_line = []
-
-    for move in board.legal_moves:
-        board.push(move)
-        nodes += 1
-        score, line = negamax(depth - 1, 1)
-        score = -score
-        board.pop()
-        if score > best_score:
-            best_score = score
-            best_move = move
-            best_line = [move] + line
-
-    if best_move is None:
-        if board.is_check():
-            best_score = -MATE
-        else:
-            best_score = 0
-
-    return SearchResult(best_move, best_score, best_line, nodes)
+    score, line = negamax(depth, 0)
+    move = line[0] if line else None
+    return SearchResult(move, score, line, nodes)
