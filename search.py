@@ -1,8 +1,9 @@
 
 from dataclasses import dataclass
 import chess
+from evaluate import evaluate
 
-@dataclass
+@dataclass(frozen=True)
 class SearchConfig:
     alpha_beta: bool = True
     order_moves: bool = True
@@ -15,7 +16,33 @@ class SearchResult:
     score: float
     line: list
     nodes: int
-    capture_nodes: int
-    seconds: float
-    root_scores: dict
 
+def search(board, depth, config=SearchConfig()):
+    if depth < 1:
+        raise ValueError("depth must be bigger than 1")
+    
+    pass
+    def negamax(depth):
+        if depth == 0:
+            return evaluate(board)[1]  # score for the side to move
+        best = -float("inf")
+
+        for move in board.legal_moves:
+            push move, nodes += 1
+            score = -negamax(depth - 1)
+            pop 
+            best = max(best, score)
+        return best
+    
+    best_score = -float("inf")
+    best_move = None
+
+    for move in board.legal_moves:
+        push move, nodes += 1
+        score = -negamax(depth - 1)
+        pop 
+        if score > best_score:
+            best_score = score
+            best_move = move
+
+    return SearchResult(best_move, best_score, [], nodes)
