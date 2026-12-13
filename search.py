@@ -35,7 +35,7 @@ def order(board, moves):
     # return the moves sorted by key, biggest first
     pass
 
-def search(board, depth, weights, config=SearchConfig()):
+def search(board, depth, weights, config=SearchConfig(), rng=None):
     nodes = 0
     if depth < 1:
         raise ValueError("depth must be at least 1")
@@ -61,6 +61,10 @@ def search(board, depth, weights, config=SearchConfig()):
             if config.alpha_beta and alpha >= beta:
                 return best, []
             moves = board.generate_legal_captures()
+
+        if rng and ply == 0:
+            moves = list(moves)
+            rng.shuffle(moves)
 
         if config.order_moves:
             moves = order(board, moves)
