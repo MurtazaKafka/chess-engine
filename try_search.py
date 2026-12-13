@@ -7,3 +7,13 @@ for depth in (1, 2, 3):
 
 r = search(chess.Board("4k3/8/8/3q4/8/8/8/3QK3 w - - 0 1"), 1, ZERO_WEIGHTS)
 print(r.move, r.score)
+
+mate1 = chess.Board("6k1/5ppp/8/8/8/8/8/R5K1 w - - 0 1")
+r = search(mate1, 1, ZERO_WEIGHTS); print(r.move, r.score)
+r = search(mate1, 3, ZERO_WEIGHTS); print(r.move, r.score)
+
+mate2 = chess.Board("7k/8/8/8/8/8/R7/1R4K1 w - - 0 1")
+r = search(mate2, 3, ZERO_WEIGHTS); print(r.move, r.score)
+
+stalemate = chess.Board("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")
+r = search(stalemate, 2, ZERO_WEIGHTS); print(r.move, r.score)
