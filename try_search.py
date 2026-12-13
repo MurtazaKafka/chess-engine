@@ -3,6 +3,9 @@ from evaluate import ZERO_WEIGHTS
 from search import search
 from evaluate import evaluate
 from tables import HAND_SET
+from search import SearchConfig
+MINIMAX = SearchConfig(alpha_beta=False)
+from search import order
 
 for depth in (1, 2, 3):
     print(search(chess.Board(), depth, ZERO_WEIGHTS).nodes)
@@ -29,3 +32,16 @@ leaf = chess.Board()
 for move in r.line:
     leaf.push(move)
 print(round(evaluate(leaf, HAND_SET)[0], 3))
+
+for depth in (1, 2, 3):
+    a = search(chess.Board(), depth, HAND_SET, MINIMAX)
+    b = search(chess.Board(), depth, HAND_SET)
+    print(depth, a.move, round(a.score, 3), a.nodes, "|", b.move, round(b.score, 3), b.nodes)
+
+b = chess.Board("4k3/8/8/1p1q4/4P3/2N5/8/3QK3 w - - 0 1")
+print(*order(b, b.legal_moves)[:4])
+
+kiwi = chess.Board("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1")
+for config in (SearchConfig(alpha_beta=False, order_moves=False), SearchConfig(order_moves=False), SearchConfig()):
+    r = search(kiwi, 3, HAND_SET, config)
+    print(r.move, round(r.score, 3), r.nodes)
