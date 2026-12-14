@@ -4,6 +4,8 @@ import random
 
 import chess
 
+from live_view import publish
+
 from evaluate import ZERO_WEIGHTS, evaluate, features
 from search import search
 from openings.opening_loader import get_train
@@ -13,11 +15,13 @@ NUM_GAMES = 100_000
 DEPTH = 2
 RAND_MOVE = .01
 RAND_OPEN = .05
-MAX_MOVES = 275 # 3 more than longest FIDE-rated comp game
+MAX_MOVES = 200
+
+START_GAMES = 12000 # checkpoint from earlier training session to offset json file names
 
 BETA = .25
 LAMBDA = .7
-LEARN_RATE = .01
+LEARN_RATE = .003
 
 def play_opening(pgn):
     board = chess.Board()
@@ -30,7 +34,8 @@ def play_opening(pgn):
 def play():
     openings = get_train()
     openings = {opening["pgn"]: opening["name"] for opening in openings}
-    weights = list(ZERO_WEIGHTS)
+    # weights = list(ZERO_WEIGHTS)
+    weights = load_weights(os.path.join(WEIGHTS_DIR, "training_session_1", "weights_10000.json"))
     for i in range(NUM_GAMES):
         turn_data = []
         #### opening or random move
@@ -48,6 +53,7 @@ def play():
         while not board.is_game_over() and turn_count < MAX_MOVES:
             if random.random() < RAND_MOVE and turn_count < 10:  # 1% of time make random legal move in first 10 turns (relative to opening)
                 board.push(random.choice(list(board.legal_moves)))
+                publish(board, "train", game=START_GAMES + i)
             else:
                 move = search(board, DEPTH, weights)
                 leaf = board.copy()
@@ -58,8 +64,13 @@ def play():
                     V = math.tanh(BETA * white_score)
                     turn_data.append((white_score, V, features(leaf)))
                 board.push(move.move)
+                mover_white = board.turn == chess.BLACK  # the side that just moved
+                publish(board, "train", pv=move.line[1:], pv_from="self",
+                        game=START_GAMES + i,
+                        eval=move.score if mover_white else -move.score)
 
             turn_count = turn_count + 1
+        publish(board, "train", force=True, game=START_GAMES + i)
         ##### game ends
 
         ########## once game ends calculate weight changes #######
@@ -96,7 +107,7 @@ def play():
 
         ###### every 500 games write weights ######
         if (i + 1) % 500 == 0:
-            save_weights(weights, i + 1)
+            save_weights(weights, i + 1 + START_GAMES)
 
 if __name__ == "__main__":
     play()
