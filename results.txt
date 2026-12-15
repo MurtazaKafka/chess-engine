@@ -1,0 +1,99 @@
+70k piece weight averages
+Pawn weight average: -0.13140289929204613
+Knight weight average: -0.24341355369725326
+Bishop weight average: -0.06651807294840939
+Rook weight average: -0.19450291363201602
+Queen weight average: 0.013489156359311047
+King weight average: -4.163336342344337e-17
+
+training_session_1/weights_05000.json vs Stockfish
+Games played: 773
+Wins: 108
+Losses: 615
+Draws: 50
+Score: 17.2%
+
+weights_10000.json vs Stockfish
+Games played: 773
+Wins: 121
+Losses: 605
+Draws: 47
+Score: 18.7%
+
+weights_70000.json vs Stockfish
+Games played: 773
+Wins: 114
+Losses: 594
+Draws: 65
+Score: 19.0%
+
+hand-set vs Stockfish
+Games played: 773
+Wins: 97
+Losses: 610
+Draws: 66
+Score: 16.8%
+
+material only vs Stockfish
+Games played: 773
+Wins: 5
+Losses: 746
+Draws: 22
+Score: 2.1%
+
+5k (White) vs hand-set (Black) (head-to-head, depth 2)
+Games played: 773
+5k (White) wins: 222
+hand-set (Black) wins: 116
+Draws: 435
+5k (White) score: 56.9%
+
+hand-set (White) vs 5k (Black) (head-to-head, depth 2)
+Games played: 773
+hand-set (White) wins: 167
+5k (Black) wins: 168
+Draws: 438
+hand-set (White) score: 49.9%
+
+10k (White) vs hand-set (Black) (head-to-head, depth 2)
+Games played: 773
+10k (White) wins: 219
+hand-set (Black) wins: 119
+Draws: 435
+10k (White) score: 56.5%
+
+hand-set (White) vs 10k (Black) (head-to-head, depth 2)
+Games played: 773
+hand-set (White) wins: 147
+10k (Black) wins: 200
+Draws: 426
+hand-set (White) score: 46.6%
+
+70k (White) vs hand-set (Black) (head-to-head, depth 2)
+Games played: 773
+70k (White) wins: 256
+hand-set (Black) wins: 121
+Draws: 396
+70k (White) score: 58.7%
+
+hand-set (White) vs 70k (Black) (head-to-head, depth 2)
+Games played: 773
+hand-set (White) wins: 149
+70k (Black) wins: 195
+Draws: 429
+hand-set (White) score: 47.0%
+
+70k (White) vs 10k (Black) (head-to-head, depth 2)
+Games played: 773
+70k (White) wins: 230
+10k (Black) wins: 153
+Draws: 390
+70k (White) score: 55.0%
+
+10k (White) vs 70k (Black) (head-to-head, depth 2)
+Games played: 773
+10k (White) wins: 177
+70k (Black) wins: 226
+Draws: 370
+10k (White) score: 46.8%
+

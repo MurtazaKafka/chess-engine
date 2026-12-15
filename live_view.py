@@ -10,7 +10,6 @@
 2. python live_view.py  - opens a local page at http://localhost:8000 with:
    - a live board per channel (with expected-line arrows when pv is given)
    - a board where you can play against the engine with any saved weights
-   - heatmaps of any saved weights
 
 """
 import json
@@ -259,11 +258,6 @@ class Handler(BaseHTTPRequestHandler):
             return self._send(json.dumps(out))
         if url.path == "/checkpoints":
             return self._send(json.dumps(_list_checkpoints()))
-        if url.path == "/weights":
-            data = _read_checkpoint(q.get("path", [""])[0])
-            if data is None:
-                return self._send("null", code=404)
-            return self._send(json.dumps({"games": data.get("games"), "weights": data["weights"]}))
         self._send("not found", "text/plain", 404)
 
     def do_POST(self):
@@ -291,7 +285,6 @@ PAGE = r"""<!DOCTYPE html>
     --surface-0: #f6f6f6; --surface-1: #ffffff; --border: #e2e2e2;
     --text-primary: #191919; --text-secondary: #666666;
     --sq-light: #ebe6dc; --sq-dark: #b5a48a; --sq-hi: rgba(242, 166, 0, 0.45);
-    --div-neg: #1b64be; --div-mid: #efefef; --div-pos: #ec4647;
     --arrow-reply: #f47230; --arrow-own: #257de0; --accent: #257de0;
   }
   @media (prefers-color-scheme: dark) {
@@ -299,7 +292,6 @@ PAGE = r"""<!DOCTYPE html>
       --surface-0: #111111; --surface-1: #191919; --border: #2e2e2e;
       --text-primary: #efefef; --text-secondary: #9c9c9c;
       --sq-light: #8a8174; --sq-dark: #5c5246;
-      --div-neg: #338ced; --div-mid: #383838; --div-pos: #eb6263;
       --arrow-reply: #e76624; --arrow-own: #338ced; --accent: #338ced;
     }
   }
@@ -309,8 +301,18 @@ PAGE = r"""<!DOCTYPE html>
   header { padding: 16px 24px 4px; display: flex; align-items: baseline; gap: 12px; }
   header h1 { margin: 0; font-size: 18px; font-weight: 600; }
   .muted { color: var(--text-secondary); }
-  main { padding: 12px 24px 32px; display: grid; gap: 24px; }
-  .row { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+  main { padding: 12px 24px 32px; }
+  /* live games in a row on top, a big play area underneath */
+  .layout { display: grid; gap: 24px; --play: clamp(320px, calc(100vh - 150px), 600px); }
+  .games { display: flex; flex-wrap: wrap; gap: 16px; align-items: stretch; }
+  .playcard .play { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; }
+  .playcard .side { flex: 1 1 280px; max-width: 460px; min-width: 0; display: flex; flex-direction: column;
+                    min-height: var(--play); }
+  .playcard .controls { margin-bottom: 8px; gap: 8px; }
+  .playcard label.wide { flex: 1 1 100%; } .playcard label.wide select { flex: 1; min-width: 0; }
+  .playcard .status { margin-top: 6px; }
+  .playcard .moves { flex: 1; min-height: 60px; height: auto; }
+  @media (max-width: 700px) { .layout { --play: calc(100vw - 80px); } .playcard .side { min-height: 0; } }
   .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
   .card h2 { margin: 0 0 8px; font-size: 14px; font-weight: 600; }
   .empty { color: var(--text-secondary); padding: 8px 0; }
@@ -329,7 +331,7 @@ PAGE = r"""<!DOCTYPE html>
   .evalbar { width: 10px; border-radius: 3px; background: #222; position: relative; overflow: hidden; flex: none; }
   .evalbar .w { position: absolute; left: 0; right: 0; bottom: 0; background: #f2f2f2; transition: height .2s; }
   .board { width: 300px; height: 300px; flex: none; border-radius: 4px; overflow: hidden; }
-  .board.big { width: 440px; height: 440px; }
+  .board.big { flex: none; width: var(--play); height: var(--play); }
   .cg-wrap coords coord { font-weight: 600; }
   .meta { margin-top: 8px; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
   .meta dd { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
@@ -341,88 +343,52 @@ PAGE = r"""<!DOCTYPE html>
   .key { display: inline-flex; align-items: center; gap: 4px; margin-right: 10px; color: var(--text-secondary); }
   .key i { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
 
-  .play { display: flex; flex-wrap: wrap; gap: 20px; }
-  .side { width: 300px; }
   .status { font-weight: 600; margin-bottom: 6px; min-height: 20px; }
   .err { color: #ec4647; }
 
-  .heat { width: 176px; }
-  .heat h3 { margin: 0 0 4px; font-size: 13px; font-weight: 600; display: flex; justify-content: space-between; }
-  .grid { display: grid; grid-template-columns: repeat(8, 20px); grid-auto-rows: 20px; gap: 2px; }
-  .cell { border-radius: 3px; font-size: 9px; display: flex; align-items: center; justify-content: center; }
-  .cell:hover { outline: 2px solid var(--text-primary); outline-offset: -1px; }
-  .legend { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--text-secondary); }
-  .legend .ramp { width: 160px; height: 10px; border-radius: 3px;
-    background: linear-gradient(90deg, var(--div-neg), var(--div-mid), var(--div-pos)); }
-  #tip { position: fixed; pointer-events: none; background: var(--surface-1); color: var(--text-primary);
-         border: 1px solid var(--border); border-radius: 6px; padding: 4px 8px; font-size: 12px;
-         box-shadow: 0 2px 8px rgba(0,0,0,.2); display: none; z-index: 10; }
 </style>
 </head>
 <body>
-<header><h1>Shatranj</h1><span class="muted">live games, play the engine, learned weights</span>
+<header><h1>Shatranj</h1><span class="muted">live games and play the engine</span>
   <label style="margin-left:auto">board <select id="theme">
     <option value="green">green</option><option value="brown">brown</option><option value="blue">blue</option>
   </select></label></header>
-<main>
-  <section>
-    <div class="row" id="games"><div class="empty">Waiting for games... (call publish() from train.py or run_matches.py)</div></div>
+<main class="layout">
+  <section class="games" id="games">
+    <div class="empty">Waiting for games... (call publish() from train.py or run_matches.py)</div>
   </section>
 
-  <section class="card">
+  <section class="card playcard">
     <h2>Play the engine</h2>
-    <div class="controls">
-      <label>weights <select id="pw"></select></label>
-      <label>depth <select id="pd"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
-      <label>you play <select id="pc"><option value="white">White</option><option value="black">Black</option></select></label>
-      <button id="pnew">New game</button>
-      <button id="pundo">Take back</button>
-      <button id="pflip">Flip board</button>
-      <label><input type="checkbox" id="parrows" checked> show engine's plan</label>
-    </div>
     <div class="play">
-      <div class="boardwrap" id="pwrap"></div>
+      <div class="boardwrap" id="pwrap" title="Drag a piece, or click it and then a square. Right-click and drag to draw arrows. Pawns promote to a queen."></div>
       <div class="side">
+        <div class="controls"><label class="wide">weights <select id="pw"></select></label></div>
+        <div class="controls">
+          <label>depth <select id="pd"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+          <label>you play <select id="pc"><option value="white">White</option><option value="black">Black</option></select></label>
+          <label><input type="checkbox" id="parrows" checked> engine's plan</label>
+        </div>
+        <div class="controls">
+          <button id="pnew">New game</button>
+          <button id="pundo">Take back</button>
+          <button id="pflip">Flip board</button>
+        </div>
         <div class="status" id="pstatus"></div>
         <dl class="meta" id="pmeta"></dl>
         <div class="pvline pvtext" id="ppv"></div>
         <div class="pvline" id="pkey"><span class="key"><i style="background:var(--arrow-reply)"></i>your expected reply</span>
           <span class="key"><i style="background:var(--arrow-own)"></i>engine's follow-up</span></div>
-        <div class="moves" id="pmoves" style="height:160px"></div>
-        <div class="muted" style="font-size:12px;margin-top:8px">Drag a piece, or click it and then a square.
-          Right-click and drag to draw your own arrows. Pawns promote to a queen.</div>
+        <div class="moves" id="pmoves"></div>
       </div>
     </div>
   </section>
-
-  <section class="card">
-    <h2>Learned weights</h2>
-    <div class="controls">
-      <select id="ckpt"></select>
-      <label><input type="checkbox" id="follow" checked> follow newest file</label>
-      <label><input type="checkbox" id="nums"> show values</label>
-      <div class="legend"><span>bad for the piece</span><div class="ramp"></div><span>good</span>
-        <span id="scale"></span></div>
-    </div>
-    <div class="muted" style="margin-bottom:10px;font-size:12px">
-      Each grid is one piece's bonus (in pawns) on each square, from White's side with rank 1 at the bottom.
-      Left and right halves mirror each other because the files are folded. "avg" is the piece's average
-      bonus, which acts as a change to that piece's value.</div>
-    <div class="row" id="heats"><div class="empty">No checkpoints found in weights/</div></div>
-  </section>
 </main>
-<div id="tip"></div>
 <script type="module">
 import { Chessground } from "https://cdn.jsdelivr.net/npm/chessground@9.2.1/dist/chessground.min.js";
-const PIECES = ["Pawn","Knight","Bishop","Rook","Queen","King"];
-const FILES = "abcdefgh";
-const tip = document.getElementById("tip");
 
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls;
   if (text !== undefined) e.textContent = text; return e; }
-function showTip(e, text) { tip.textContent = text; tip.style.display = "block";
-  tip.style.left = (e.clientX + 12) + "px"; tip.style.top = (e.clientY + 12) + "px"; }
-function hideTip() { tip.style.display = "none"; }
 function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 
 function fmtEval(v) { if (v == null) return "\u2014"; if (Math.abs(v) < 0.005) v = 0;
@@ -677,40 +643,8 @@ document.getElementById("pundo").addEventListener("click", () => {
   sendPlay(null);
 });
 
-// ---------- weights heatmaps
+// ---------- saved weights for the play board's dropdown
 let ckpts = [];
-function cellColor(v, max) {
-  const t = Math.min(1, Math.abs(v) / max);
-  return `color-mix(in oklab, ${v >= 0 ? "var(--div-pos)" : "var(--div-neg)"} ${Math.round(t * 100)}%, var(--div-mid))`;
-}
-function renderWeights(data) {
-  const holder = document.getElementById("heats"); holder.replaceChildren();
-  const w = data.weights, max = Math.max(0.05, ...w.map(Math.abs));
-  document.getElementById("scale").textContent = "scale ±" + max.toFixed(2) + " pawns";
-  const showNums = document.getElementById("nums").checked;
-  for (let p = 0; p < 6; p++) {
-    const box = el("div", "heat"), slice = w.slice(p * 32, p * 32 + 32);
-    const mean = slice.reduce((a, b) => a + b, 0) / 32;
-    const h = el("h3"); h.append(el("span", null, PIECES[p]),
-      el("span", "muted", "avg " + (mean >= 0 ? "+" : "") + mean.toFixed(2)));
-    const grid = el("div", "grid");
-    for (let r = 7; r >= 0; r--) for (let f = 0; f < 8; f++) {
-      const v = w[p * 32 + 4 * r + Math.min(f, 7 - f)];
-      const c = el("div", "cell", showNums ? Math.round(v * 100) : "");
-      c.style.background = cellColor(v, max);
-      c.addEventListener("mousemove", e => showTip(e,
-        `${PIECES[p]} on ${FILES[f] + (r + 1)}/${FILES[7 - f] + (r + 1)}: ${(v >= 0 ? "+" : "") + v.toFixed(3)} pawns`));
-      c.addEventListener("mouseleave", hideTip);
-      grid.append(c);
-    }
-    box.append(h, grid); holder.append(box);
-  }
-}
-async function loadSelected() {
-  const sel = document.getElementById("ckpt"); if (!sel.value) return;
-  const data = await (await fetch("/weights?path=" + encodeURIComponent(sel.value))).json();
-  if (data) renderWeights(data);
-}
 function fillPlayWeights(list) {
   const sel = document.getElementById("pw"), keep = sel.value;
   const opts = [["zeros", "material only (zeros)"], ["handset", "hand-set (tables.py)"]]
@@ -722,26 +656,12 @@ function fillPlayWeights(list) {
 async function pollCheckpoints() {
   try {
     const list = await (await fetch("/checkpoints")).json();
-    const sel = document.getElementById("ckpt");
     const changed = JSON.stringify(list.map(c => c.path)) !== JSON.stringify(ckpts.map(c => c.path));
     ckpts = list;
-    if (changed) {
-      fillPlayWeights(list);
-      const keep = sel.value;
-      sel.replaceChildren(...list.map(c => { const o = el("option", null,
-        c.path + (c.games != null ? "  (" + c.games + " games)" : "")); o.value = c.path; return o; }));
-      if (keep && list.some(c => c.path === keep)) sel.value = keep;
-    }
-    if (document.getElementById("follow").checked && list.length) {
-      const newest = list.reduce((a, b) => (b.mtime > a.mtime ? b : a));
-      if (sel.value !== newest.path || changed) { sel.value = newest.path; await loadSelected(); }
-    } else if (changed && sel.value) await loadSelected();
+    if (changed) fillPlayWeights(list);
   } catch (e) {}
   setTimeout(pollCheckpoints, 5000);
 }
-document.getElementById("ckpt").addEventListener("change", () => {
-  document.getElementById("follow").checked = false; loadSelected(); });
-document.getElementById("nums").addEventListener("change", loadSelected);
 
 pollGames();
 pollCheckpoints().then(newGame);
