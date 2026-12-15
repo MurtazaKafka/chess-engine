@@ -1,4 +1,4 @@
-PY ?= python -u
+PY ?= python3 -u
 
 all:
 	@rm -rf live
